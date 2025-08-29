@@ -1,0 +1,195 @@
+import java.io.*;
+import java.time.LocalDate;
+import java.util.*;
+
+class Task {
+    String name;
+    String difficulty;
+    String notes;
+    LocalDate deadline;
+    boolean done;
+
+    Task(String name, LocalDate deadline, String difficulty, String notes) {
+        this.name = name;
+        this.deadline = deadline;
+        this.difficulty = difficulty;
+        this.notes = notes;
+        this.done = false;
+    }
+
+    public String toString() {
+        return "[" + (done ? "X" : " ") + "] " + name
+                + " | Deadline: " + deadline
+                + " | Difficulty: " + difficulty
+                + (notes.isEmpty() ? "" : " | Notes: " + notes);
+    }
+}
+
+public class BeginnerToDo {
+    static ArrayList<Task> tasks = new ArrayList<>();
+    static String FILE_NAME = "tasks.txt";
+    static Scanner scan = new Scanner(System.in);
+
+    public static void main(String[] args) {
+        loadTasks();
+        showReminders();
+
+        while (true) {
+            System.out.println("\n=== MY TO-DO LIST ===");
+            System.out.println("1. See my tasks");
+            System.out.println("2. Add a task");
+            System.out.println("3. Edit a task");
+            System.out.println("4. Mark task done");
+            System.out.println("5. Delete a task");
+            System.out.println("6. Exit");
+            System.out.print("Pick a number: ");
+
+            String input = scan.nextLine();
+
+            if (input.equals("1")) showTasks();
+            else if (input.equals("2")) addTask();
+            else if (input.equals("3")) editTask();
+            else if (input.equals("4")) markDone();
+            else if (input.equals("5")) deleteTask();
+            else if (input.equals("6")) { saveTasks(); System.out.println("Bye!"); break; }
+            else System.out.println("Oops! Please pick a number from 1 to 6.");
+        }
+    }
+
+    // --- TRANSITION EFFECT ---
+    static void transitionScreen(String message) {
+        System.out.println("\n--- " + message + " ---");
+        try { Thread.sleep(500); } catch (InterruptedException e) {}
+        clearConsole();
+    }
+
+    static void clearConsole() {
+        for (int i = 0; i < 30; i++) System.out.println();
+    }
+
+    // --- SHOW REMINDERS ---
+    static void showReminders() {
+        LocalDate today = LocalDate.now();
+        for (Task t : tasks) {
+            if (!t.done) {
+                long days = java.time.temporal.ChronoUnit.DAYS.between(today, t.deadline);
+                if (days >= -3 && days <= 3)
+                    System.out.println("Reminder: Task '" + t.name + "' is near its deadline (" + t.deadline + ")");
+            }
+        }
+    }
+
+    // --- SHOW TASKS ---
+    static void showTasks() {
+        transitionScreen("Your Task List");
+        if (tasks.isEmpty()) { System.out.println("No tasks yet!"); return; }
+        for (int i = 0; i < tasks.size(); i++)
+            System.out.println((i + 1) + ". " + tasks.get(i));
+    }
+
+    // --- ADD TASK ---
+    static void addTask() {
+        transitionScreen("Add New Task");
+        System.out.print("Task name: "); String name = scan.nextLine();
+
+        System.out.print("Deadline (yyyy-MM-dd): ");
+        LocalDate deadline = LocalDate.parse(scan.nextLine());
+
+        // Difficulty validation
+        String difficulty = "";
+        while (true) {
+            System.out.print("Difficulty (Negligible, Low, Medium, High, Top Priority): ");
+            difficulty = scan.nextLine();
+            if (difficulty.equalsIgnoreCase("Negligible") || difficulty.equalsIgnoreCase("Low") ||
+                difficulty.equalsIgnoreCase("Medium") || difficulty.equalsIgnoreCase("High") ||
+                difficulty.equalsIgnoreCase("Top Priority")) break;
+            else System.out.println("Please enter a valid difficulty.");
+        }
+
+        System.out.print("Notes (optional): "); String notes = scan.nextLine();
+
+        tasks.add(new Task(name, deadline, difficulty, notes));
+        saveTasks();
+        System.out.println("Task added!");
+    }
+
+    // --- EDIT TASK ---
+    static void editTask() {
+        transitionScreen("Edit Task");
+        showTasks();
+        System.out.print("Which task number to edit? "); 
+        int num = Integer.parseInt(scan.nextLine());
+        if (num <= 0 || num > tasks.size()) { System.out.println("Invalid number."); return; }
+        Task t = tasks.get(num - 1);
+
+        System.out.print("New name (leave blank to keep '" + t.name + "'): "); 
+        String name = scan.nextLine();
+        if (!name.isEmpty()) t.name = name;
+
+        System.out.print("New deadline (leave blank to keep '" + t.deadline + "'): "); 
+        String dl = scan.nextLine();
+        if (!dl.isEmpty()) t.deadline = LocalDate.parse(dl);
+
+        // Difficulty validation
+        while (true) {
+            System.out.print("New difficulty (leave blank to keep '" + t.difficulty + "'): ");
+            String diff = scan.nextLine();
+            if (diff.isEmpty()) break;
+            if (diff.equalsIgnoreCase("Negligible") || diff.equalsIgnoreCase("Low") ||
+                diff.equalsIgnoreCase("Medium") || diff.equalsIgnoreCase("High") ||
+                diff.equalsIgnoreCase("Top Priority")) { t.difficulty = diff; break; }
+            else System.out.println("Please enter a valid difficulty.");
+        }
+
+        System.out.print("New notes (leave blank to keep '" + t.notes + "'): "); 
+        String notes = scan.nextLine();
+        if (!notes.isEmpty()) t.notes = notes;
+
+        saveTasks();
+        System.out.println("Task updated!");
+    }
+
+    // --- MARK DONE ---
+    static void markDone() {
+        transitionScreen("Mark Task Done");
+        showTasks();
+        System.out.print("Which task number is done? "); 
+        int num = Integer.parseInt(scan.nextLine());
+        if (num <= 0 || num > tasks.size()) { System.out.println("Invalid number."); return; }
+        tasks.get(num - 1).done = true;
+        saveTasks();
+        System.out.println("Task marked done!");
+    }
+
+    // --- DELETE TASK ---
+    static void deleteTask() {
+        transitionScreen("Delete Task");
+        showTasks();
+        System.out.print("Which task number to delete? "); 
+        int num = Integer.parseInt(scan.nextLine());
+        if (num <= 0 || num > tasks.size()) { System.out.println("Invalid number."); return; }
+        tasks.remove(num - 1);
+        saveTasks();
+        System.out.println("Task deleted!");
+    }
+
+    // --- SAVE & LOAD TASKS ---
+    static void saveTasks() {
+        try (PrintWriter writer = new PrintWriter(new FileWriter(FILE_NAME))) {
+            for (Task t : tasks)
+                writer.println(t.name + "|" + t.deadline + "|" + t.difficulty + "|" + t.done + "|" + t.notes);
+        } catch (IOException e) { System.out.println("Error saving tasks."); }
+    }
+
+    static void loadTasks() {
+        try (BufferedReader reader = new BufferedReader(new FileReader(FILE_NAME))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                String[] parts = line.split("\\|");
+                Task t = new Task(parts[0], LocalDate.parse(parts[1]), parts[2], parts[4]);
+                t.done = Boolean.parseBoolean(parts[3]);
+                tasks.add(t);
+            }
+        } catch (IOException e) { /* no file yet */ }
+    }
+}
